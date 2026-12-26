@@ -26,23 +26,46 @@ async function load(name) {
 }
 
 // --- Modelin tarayıcıdaki hali: build_site.py'deki ön işleme ve Logistic Regression ----------
-function probabilityAWins(model, values) {
+// side: { rank, pts } ve koşullar: { Surface, Court, Series, Round, Tournament, "Best of" }.
+function probabilityAWins(model, a, b, conditions) {
+  const value = { Rank_A: a.rank, Rank_B: b.rank, Pts_A: a.pts, Pts_B: b.pts };
   let z = model.intercept;
-  values.forEach((v, i) => {
+  model.numeric.forEach((col, i) => {
+    const v = value[col];
     const missing = v == null || Number.isNaN(v);
-    const filled = missing ? model.median[i] : v;
-    z += model.weights[i] * (filled - model.mean[i]) / model.scale[i];
+    z += model.weights[i] * ((missing ? model.median[i] : v) - model.mean[i]) / model.scale[i];
     z += model.missingWeights[i] * (missing ? 1 : 0);
   });
+  // Bilinmeyen ya da belirtilmeyen kategori: one-hot'ta bütün sütunlar sıfır (handle_unknown="ignore").
+  for (const [col, weights] of Object.entries(model.categories || {})) {
+    const chosen = conditions[col];
+    if (chosen != null && weights[chosen] != null) z += weights[chosen];
+  }
+  if (model.bestOfWeight != null) z += model.bestOfWeight * Number(conditions["Best of"] || 3);
   return 1 / (1 + Math.exp(-z));
 }
 
 // Eğitimde A oyuncusu adı alfabede önce gelen oyuncuydu; aynı sıra burada da korunur.
-function predictPair(model, one, two) {
+function predictPair(model, one, two, conditions) {
   const oneFirst = one.name.toLocaleLowerCase("en") <= two.name.toLocaleLowerCase("en");
   const [a, b] = oneFirst ? [one, two] : [two, one];
-  const pA = probabilityAWins(model, [a.rank, b.rank, a.pts, b.pts]);
+  const pA = probabilityAWins(model, a, b, conditions);
   return oneFirst ? pA : 1 - pA;
+}
+
+// "alcaraz", "Alcaraz C", "sinner j." gibi yazılanlardan en iyi oyuncuyu bulur.
+const simple = (t) => t.toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+function findPlayer(players, typed) {
+  const q = simple(typed);
+  if (!q) return null;
+  const scored = [];
+  for (const p of players) {
+    const n = simple(p.name);
+    const score = n === q ? 0 : n.startsWith(q) ? 1 : n.split(" ").some((w) => w.startsWith(q)) ? 2 : n.includes(q) ? 3 : -1;
+    if (score >= 0) scored.push([score, p.rank == null ? 1e9 : p.rank, p]);
+  }
+  scored.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  return scored.length ? scored[0][2] : null;
 }
 
 // --- Tablo satırı: tahmin, olasılık, gerçek sonuç ---------------------------------------------
@@ -100,7 +123,8 @@ function groupAccuracy(matches, keyOf, order) {
 
 // --- Başlangıç ---------------------------------------------------------------------------------
 async function main() {
-  const [cols, model, players, davis] = await Promise.all([load("matches"), load("model"), load("players"), load("davis")]);
+  const [cols, model, players, davis, bundle] = await Promise.all([load("matches"), load("model"), load("players"), load("davis"), load("models")]);
+  const { models, choices } = bundle;
 
   // Sütunlu veriyi satırlara çevir; en yeni maç en üstte.
   const matches = cols.date.map((_, i) => Object.fromEntries(Object.keys(cols).map((k) => [k, cols[k][i]])));
@@ -117,25 +141,71 @@ async function main() {
     `Model ${trDate(model.trainEnd)} tarihine kadarki ${nf.format(model.trainMatches)} maçla eğitildi.`;
 
   // Kendi maçını dene.
-  const byName = new Map(players.map((p) => [p.name, p]));
+  const COURT_TR = { Indoor: "Kapalı salon", Outdoor: "Açık hava" };
+  const ROUND_TR = { "1st Round": "1. tur", "2nd Round": "2. tur", "3rd Round": "3. tur", "4th Round": "4. tur",
+    "Quarterfinals": "Çeyrek final", "Semifinals": "Yarı final", "The Final": "Final", "Round Robin": "Grup aşaması" };
+  const fill = (sel, values, names, pick) => {
+    sel.innerHTML += values.map((v) => `<option value="${esc(v)}"${v === pick ? " selected" : ""}>${esc((names && names[v]) || v)}</option>`).join("");
+  };
+  fill($("cSurface"), choices.Surface, SURFACE_TR, "Hard");
+  fill($("cCourt"), choices.Court, COURT_TR, "Outdoor");
+  fill($("cSeries"), choices.Series, null, "ATP250");
+  fill($("cRound"), choices.Round, ROUND_TR, "1st Round");
+  fill($("cTournament"), choices.Tournament, null, null);
+
   $("players").innerHTML = players.map((p) => `<option value="${esc(p.name)}">${rankText(p.rank)}</option>`).join("");
+  const sides = [{ input: "p1", rank: "r1", pts: "t1", found: "f1" }, { input: "p2", rank: "r2", pts: "t2", found: "f2" }];
+  const chosen = [null, null];
+  const pickPlayer = (i) => {
+    const s = sides[i], p = findPlayer(players, $(s.input).value);
+    chosen[i] = p;
+    const note = $(s.found);
+    if (p) {
+      $(s.rank).value = p.rank ?? ""; $(s.pts).value = p.pts ?? "";
+      note.textContent = `${p.name} · son maç ${trDate(p.last)}`; note.classList.remove("bad");
+    } else {
+      note.textContent = $(s.input).value.trim() ? "Bu adla son bir yılda oynamış oyuncu bulunamadı; sıralamayı elle yazabilirsin." : "";
+      note.classList.add("bad");
+    }
+    tryIt();
+  };
+  const numberOf = (id) => { const v = $(id).value.trim(); return v === "" ? null : Number(v); };
   const tryIt = () => {
-    const one = byName.get($("p1").value.trim()), two = byName.get($("p2").value.trim());
     const out = $("tryResult");
-    if (!one || !two || one === two) { out.hidden = true; return; }
-    const p = predictPair(model, one, two);
+    const usePoints = $("usePoints").checked, useConditions = $("useConditions").checked;
+    $("conditions").hidden = !useConditions;
+    document.querySelectorAll('[data-needs="points"]').forEach((el) => { el.hidden = !usePoints; });
+    const key = "rank" + (usePoints ? "_points" : "") + (useConditions ? "_conditions" : "");
+    const model = models[key];
+    $("tryNote").textContent = `Kullanılan model: ${usePoints ? "sıralama + ATP puanı" : "yalnız sıralama"}${useConditions ? " + maç koşulları" : ""} · test doğruluğu ${pctf.format(model.accuracy)}.`;
+
+    const side = (i) => ({
+      name: chosen[i] ? chosen[i].name : ($(sides[i].input).value.trim() || `Oyuncu ${i + 1}`),
+      rank: numberOf(sides[i].rank), pts: usePoints ? numberOf(sides[i].pts) : null,
+    });
+    const one = side(0), two = side(1);
+    if (one.rank == null || two.rank == null || one.name === two.name) { out.hidden = true; return; }
+    const conditions = {
+      Surface: $("cSurface").value, Court: $("cCourt").value, Series: $("cSeries").value,
+      Round: $("cRound").value, "Best of": $("cBestOf").value, Tournament: $("cTournament").value || null,
+    };
+    const p = predictPair(model, one, two, conditions);
     const fav = p >= .5 ? one : two, favP = Math.max(p, 1 - p);
-    const side = (pl, cls) => `<div class="${cls}">${esc(pl.name)}<small>${rankText(pl.rank)}${pl.pts != null ? " · " + nf.format(pl.pts) + " puan" : ""} · son maç ${trDate(pl.last)}</small></div>`;
+    const label = (pl, cls) => `<div class="${cls}">${esc(pl.name)}<small>${rankText(pl.rank)}${pl.pts != null ? " · " + nf.format(pl.pts) + " puan" : ""}</small></div>`;
     out.innerHTML = `
-      <div class="duel">${side(one, "")}${side(two, "right-side")}</div>
+      <div class="duel">${label(one, "")}${label(two, "right-side")}</div>
       <div class="bar"><div class="one" style="width:${(p * 100).toFixed(1)}%">%${Math.round(p * 100)}</div><div class="two" style="width:${((1 - p) * 100).toFixed(1)}%">%${Math.round((1 - p) * 100)}</div></div>
       <p class="verdict">Model <b>${esc(fav.name)}</b> diyor (%${Math.round(favP * 100)}).
         ${favP < .6 ? "Başa baş bir maç: model pek emin değil." : favP > .8 ? "Model bu maçta oldukça emin." : ""}</p>`;
     out.hidden = false;
   };
-  $("p1").addEventListener("input", tryIt);
-  $("p2").addEventListener("input", tryIt);
-  if (players.length > 1) { $("p1").value = players[0].name; $("p2").value = players[1].name; tryIt(); }
+  sides.forEach((s, i) => {
+    $(s.input).addEventListener("input", () => pickPlayer(i));
+    $(s.input).addEventListener("change", () => pickPlayer(i));
+    [s.rank, s.pts].forEach((id) => $(id).addEventListener("input", tryIt));
+  });
+  ["usePoints", "useConditions", "cSurface", "cCourt", "cSeries", "cRound", "cBestOf", "cTournament"].forEach((id) => $(id).addEventListener("input", tryIt));
+  $("p1").value = "Alcaraz"; $("p2").value = "Sinner"; pickPlayer(0); pickPlayer(1);
 
   // Davis Cup.
   const davisRight = davis.filter((m) => m.model === m.actual).length;

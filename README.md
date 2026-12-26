@@ -28,7 +28,10 @@ Modelin test dönemindeki (Haziran 2021 – Kasım 2026, 13.819 maç) her tahmin
 yana gösterir: tahmin edilen kazanan, modelin güveni, gerçek kazanan ve tutup tutmadığı. Oyuncu,
 turnuva, zemin ve yıla göre süzülebilir; "sürpriz" süzgeci modelin %70'ten fazla emin olup
 yanıldığı maçları listeler. Kasım 2026 Davis Cup maçları ayrı bir tabloda durur. "Kendi maçını
-dene" kutusu iki oyuncunun son sıralaması ve puanıyla tarayıcıda yeni bir tahmin yapar.
+dene" kutusu tarayıcıda yeni bir tahmin yapar: oyuncunun adının bir kısmını yazmak yeter, sıralama
+ve puan son maçından gelir ve değiştirilebilir. Etkenler seçilebilir: yalnız sıralama, ATP puanı
+ve maç koşulları (zemin, salon ya da açık hava, turnuva seviyesi, tur, set sayısı, turnuva). Her
+seçim, not defterindeki gibi yalnız o sütunlarla eğitilmiş ayrı bir modelle hesaplanır.
 
 Site `docs/` klasöründedir ve GitHub Pages ile yayınlanır. Verisini `build_site.py` üretir: not
 defterindeki seçili modeli (Logistic Regression, C=0,1, sıralama + ATP puanı) aynı zamana göre

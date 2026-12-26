@@ -18,7 +18,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.impute import MissingIndicator, SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline, make_pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "docs" / "data"
@@ -48,16 +48,67 @@ def load_matches():
     return ordered, ordered["Date"] <= train_end
 
 
-def build_model():
-    """Not defterinin 12. ve 26. hücreleri: yalnız sıralama ve puan sütunları."""
-    prep = ColumnTransformer([
+RANK = ["Rank_A", "Rank_B"]
+POINTS = ["Pts_A", "Pts_B"]
+CONDITIONS = ["Tournament", "Series", "Court", "Surface", "Round", "Best of"]
+CATEGORICAL = ["Tournament", "Series", "Court", "Surface", "Round"]
+
+# "Kendi maçını dene" kutusunda seçilebilen etkenler: her seçim için not defterindeki gibi
+# yalnız o sütunlarla kurulmuş bir model (sıralama her zaman var).
+FEATURE_SETS = {
+    "rank": RANK,
+    "rank_points": RANK + POINTS,
+    "rank_conditions": RANK + CONDITIONS,
+    "rank_points_conditions": RANK + POINTS + CONDITIONS,
+}
+
+
+def build_model(columns=COLUMNS):
+    """Not defterinin 12. ve 24-26. hücreleri: ön işleme yalnız seçili sütunlarla."""
+    numeric = [c for c in COLUMNS if c in columns]
+    steps = [
         ("rank_points", Pipeline([
             ("impute", SimpleImputer(strategy="median", keep_empty_features=True)),
             ("scale", StandardScaler()),
-        ]), COLUMNS),
-        ("missing_flags", MissingIndicator(features="all"), COLUMNS),
-    ])
-    return make_pipeline(prep, LogisticRegression(C=0.1, max_iter=2000))
+        ]), numeric),
+        ("missing_flags", MissingIndicator(features="all"), numeric),
+    ]
+    categorical = [c for c in CATEGORICAL if c in columns]
+    if categorical:
+        steps.append(("categories", OneHotEncoder(handle_unknown="ignore"), categorical))
+    if "Best of" in columns:
+        steps.append(("match_format", "passthrough", ["Best of"]))
+    return make_pipeline(ColumnTransformer(steps), LogisticRegression(C=0.1, max_iter=2000))
+
+
+def export_model(model, columns, accuracy):
+    """Tarayıcının aynı hesabı yapması için doldurma, ölçekleme, kategoriler ve katsayılar."""
+    prep = model.named_steps["columntransformer"]
+    weights = model.named_steps["logisticregression"].coef_[0].tolist()
+    numeric = [c for c in COLUMNS if c in columns]
+    rank_points = prep.named_transformers_["rank_points"]
+    out = {
+        "columns": columns,
+        "numeric": numeric,
+        "median": rank_points.named_steps["impute"].statistics_.tolist(),
+        "mean": rank_points.named_steps["scale"].mean_.tolist(),
+        "scale": rank_points.named_steps["scale"].scale_.tolist(),
+        "intercept": float(model.named_steps["logisticregression"].intercept_[0]),
+        "accuracy": accuracy,
+    }
+    at = 0
+    out["weights"] = weights[at:at + len(numeric)]; at += len(numeric)
+    out["missingWeights"] = weights[at:at + len(numeric)]; at += len(numeric)
+    out["categories"] = {}
+    if "categories" in prep.named_transformers_:
+        encoder = prep.named_transformers_["categories"]
+        for column, values in zip(encoder.feature_names_in_, encoder.categories_):
+            out["categories"][column] = {str(v): weights[at + i] for i, v in enumerate(values)}
+            at += len(values)
+    if "Best of" in columns:
+        out["bestOfWeight"] = weights[at]; at += 1
+    assert at == len(weights), (at, len(weights))
+    return out
 
 
 def rank_rule(frame, default_class):
@@ -124,6 +175,17 @@ def main():
         "ruleAccuracy": float((rule == actual).mean()),
     }
 
+    # Etken seçimine göre modeller: her biri aynı eğitim kümesiyle, test doğruluğuyla.
+    models = {}
+    for key, columns in FEATURE_SETS.items():
+        m = build_model(columns).fit(train[columns], train["A_won"])
+        acc = float((m.predict(test[columns]) == actual).mean())
+        models[key] = export_model(m, columns, acc)
+        print(f"  {key}: test doğruluğu {acc:.2%}")
+    choices = {c: sorted(test[c].dropna().astype(str).unique().tolist()) for c in ["Series", "Court", "Surface", "Round"]}
+    recent = ordered[ordered["Date"] >= ordered["Date"].max() - pd.Timedelta(days=365)]
+    choices["Tournament"] = sorted(recent["Tournament"].dropna().unique().tolist())
+
     # Her oyuncunun son maçındaki sıralama ve puanı: "kendi maçını dene" için.
     sides = []
     for side in ["A", "B"]:
@@ -151,7 +213,8 @@ def main():
     ]
 
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, value in [("matches", table), ("model", model_json), ("players", players), ("davis", davis_rows)]:
+    for name, value in [("matches", table), ("model", model_json), ("players", players), ("davis", davis_rows),
+                        ("models", {"models": models, "choices": choices})]:
         with open(OUT / f"{name}.json", "w", encoding="utf-8", newline="\n") as f:
             json.dump(value, f, ensure_ascii=False, separators=(",", ":"))
 

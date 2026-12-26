@@ -22,18 +22,45 @@
   <main class="wrap">
     <section class="card" id="try">
       <h2>Kendi maçını dene</h2>
-      <p class="muted">İki oyuncu seç; model son maçlarındaki sıralama ve puanla kazanma olasılığını hesaplar.</p>
+      <p class="muted">Oyuncuları yaz (adın bir kısmı yeter), hangi etkenlerin hesaba katılacağını seç.
+        Sıralama ve puan oyuncunun son maçından gelir; istersen değiştirebilirsin.</p>
       <div class="try-grid">
-        <label>Oyuncu 1
-          <input id="p1" list="players" placeholder="ör. Alcaraz C." autocomplete="off">
-        </label>
+        <fieldset class="side">
+          <label>Oyuncu 1 <input id="p1" list="players" placeholder="ör. Alcaraz" autocomplete="off"></label>
+          <div class="nums">
+            <label>Sıralama <input id="r1" type="number" min="1" inputmode="numeric"></label>
+            <label data-needs="points">ATP puanı <input id="t1" type="number" min="0" inputmode="numeric"></label>
+          </div>
+          <small class="found" id="f1"></small>
+        </fieldset>
         <span class="vs">vs</span>
-        <label>Oyuncu 2
-          <input id="p2" list="players" placeholder="ör. Sinner J." autocomplete="off">
-        </label>
+        <fieldset class="side">
+          <label>Oyuncu 2 <input id="p2" list="players" placeholder="ör. Sinner" autocomplete="off"></label>
+          <div class="nums">
+            <label>Sıralama <input id="r2" type="number" min="1" inputmode="numeric"></label>
+            <label data-needs="points">ATP puanı <input id="t2" type="number" min="0" inputmode="numeric"></label>
+          </div>
+          <small class="found" id="f2"></small>
+        </fieldset>
       </div>
       <datalist id="players"></datalist>
+
+      <div class="factors">
+        <span class="factors-title">Etkenler</span>
+        <label class="check"><input type="checkbox" checked disabled> Sıralama</label>
+        <label class="check"><input type="checkbox" id="usePoints" checked> ATP puanı</label>
+        <label class="check"><input type="checkbox" id="useConditions"> Maç koşulları</label>
+      </div>
+      <div class="conditions" id="conditions" hidden>
+        <label>Zemin <select id="cSurface"></select></label>
+        <label>Saha <select id="cCourt"></select></label>
+        <label>Turnuva seviyesi <select id="cSeries"></select></label>
+        <label>Tur <select id="cRound"></select></label>
+        <label>Set <select id="cBestOf"><option value="3">3 setlik</option><option value="5">5 setlik</option></select></label>
+        <label>Turnuva <select id="cTournament"><option value="">Belirtme</option></select></label>
+      </div>
       <div id="tryResult" class="try-result" hidden></div>
+      <p class="muted small" id="tryNote"></p>
     </section>
 
     <section class="card" id="davis">
