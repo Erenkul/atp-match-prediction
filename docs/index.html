@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ATP Maç Tahmini</title>
+  <meta name="description" content="ATP tenis maçlarında maç öncesi bilgilerle kazananı tahmin eden modelin sonuçları: her maç için tahmin, olasılık ve gerçek sonuç.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%BE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Makine öğrenmesi · ATP 2000–2026</p>
+      <h1>ATP Maç Tahmini</h1>
+      <p class="lead">Model maç başlamadan bilinenlere bakıyor: iki oyuncunun ATP sıralaması ve puanı.
+        Aşağıda eğitimde hiç görmediği maçlardaki her tahmini, gerçek sonuçla yan yana görebilirsin.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card" id="try">
+      <h2>Kendi maçını dene</h2>
+      <p class="muted">İki oyuncu seç; model son maçlarındaki sıralama ve puanla kazanma olasılığını hesaplar.</p>
+      <div class="try-grid">
+        <label>Oyuncu 1
+          <input id="p1" list="players" placeholder="ör. Alcaraz C." autocomplete="off">
+        </label>
+        <span class="vs">vs</span>
+        <label>Oyuncu 2
+          <input id="p2" list="players" placeholder="ör. Sinner J." autocomplete="off">
+        </label>
+      </div>
+      <datalist id="players"></datalist>
+      <div id="tryResult" class="try-result" hidden></div>
+    </section>
+
+    <section class="card" id="davis">
+      <h2>Yeni maçlar: Davis Cup, Kasım 2026</h2>
+      <p class="muted">Veri setinin bittiği günden sonra oynanan maçlar. Model bunları hiç görmedi.</p>
+      <div class="table-wrap"><table class="matches" id="davisTable"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Model nerede iyi, nerede zorlanıyor?</h2>
+      <div class="breakdowns">
+        <div><h3>Zemine göre</h3><div id="bySurface"></div></div>
+        <div><h3>Yıla göre</h3><div id="byYear"></div></div>
+        <div><h3>Modelin güvenine göre</h3><div id="byConfidence"></div>
+          <p class="muted small">Model bir oyuncuya ne kadar güvenirse o kadar sık haklı çıkıyor mu?</p></div>
+      </div>
+    </section>
+
+    <section class="card" id="all">
+      <h2>Bütün test maçları</h2>
+      <p class="muted" id="periodNote"></p>
+      <div class="filters">
+        <input id="q" type="search" placeholder="Oyuncu ya da turnuva ara">
+        <select id="surface"><option value="">Bütün zeminler</option></select>
+        <select id="year"><option value="">Bütün yıllar</option></select>
+        <select id="outcome">
+          <option value="">Bütün tahminler</option>
+          <option value="right">Tahmin tuttu</option>
+          <option value="wrong">Tahmin tutmadı</option>
+          <option value="upset">Sürpriz: model %70+ emindi, tutmadı</option>
+          <option value="beatrule">Model haklı, sıralama kuralı yanıldı</option>
+        </select>
+      </div>
+      <p class="filter-summary" id="filterSummary"></p>
+      <div class="table-wrap"><table class="matches" id="allTable"></table></div>
+      <div class="pager">
+        <button id="prev" type="button">‹ Önceki</button>
+        <span id="page"></span>
+        <button id="next" type="button">Sonraki ›</button>
+      </div>
+    </section>
+
+    <section class="card how">
+      <h2>Nasıl çalışıyor?</h2>
+      <ul>
+        <li><b>Veri:</b> 2000'den Kasım 2026'ya yaklaşık 69 bin ATP maçı.</li>
+        <li><b>Ayırma:</b> maçlar tarihe göre dizildi; ilk %80 ile eğitildi, sonraki maçlarda denendi. Gelecekten bilgi sızmıyor.</li>
+        <li><b>Model:</b> Logistic Regression (C = 0,1). Girdiler: iki oyuncunun sıralaması ve ATP puanı; eksik puan medyanla doldurulup işaretleniyor.</li>
+        <li><b>Karşılaştırma:</b> "sıralaması daha iyi olan kazanır" kuralı. Model bu kurala çok yakın; maç öncesi bu bilgilerle ondan belirgin biçimde iyisini bulmak zor.</li>
+      </ul>
+      <p class="muted small">Analizin tamamı <a href="https://github.com/Erenkul/atp-match-prediction">GitHub'daki not defterinde</a>.</p>
+    </section>
+  </main>
+
+  <footer class="wrap muted small">Alp Eren Kul · Tahminler yalnız eğitim amaçlıdır.</footer>
+  <script src="app.js"></script>
+</body>
+</html>

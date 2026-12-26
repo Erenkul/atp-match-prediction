@@ -1,0 +1,130 @@
+:root {
+  --ink: #16212b;
+  --muted: #5c6b78;
+  --line: #dfe5ea;
+  --paper: #f5f3ee;
+  --card: #ffffff;
+  --court: #2f6f4f;
+  --clay: #c8643b;
+  --ball: #d9e64a;
+  --right: #1f8a55;
+  --wrong: #c43d3d;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+a { color: var(--court); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+
+.hero {
+  color: #fff;
+  background:
+    linear-gradient(90deg, transparent 49.6%, rgba(255,255,255,.10) 49.6% 50.4%, transparent 50.4%),
+    linear-gradient(180deg, #245a40, var(--court));
+  padding: 56px 0 40px;
+  margin-bottom: 28px;
+}
+.eyebrow { margin: 0; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; color: var(--ball); font-weight: 700; }
+.hero h1 { margin: 6px 0 10px; font-size: clamp(32px, 6vw, 52px); line-height: 1.05; }
+.lead { max-width: 640px; margin: 0 0 28px; font-size: 18px; opacity: .92; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.stat { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); border-radius: var(--radius); padding: 14px 16px; }
+.stat b { display: block; font-size: 30px; line-height: 1.1; }
+.stat span { font-size: 14px; opacity: .9; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; margin-bottom: 22px; }
+.card h2 { margin: 0 0 4px; font-size: 22px; }
+.card h3 { margin: 0 0 10px; font-size: 16px; }
+.card > .muted { margin-top: 0; }
+
+.try-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: end; margin-top: 14px; }
+.try-grid label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.vs { font-weight: 800; color: var(--muted); padding-bottom: 12px; }
+input, select, button { font: inherit; }
+input, select {
+  width: 100%; min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink);
+}
+input:focus, select:focus { outline: 2px solid var(--ball); outline-offset: 1px; border-color: var(--court); }
+
+.try-result { margin-top: 18px; }
+.duel { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; margin-bottom: 8px; }
+.duel small { display: block; font-weight: 400; color: var(--muted); }
+.duel .right-side { text-align: right; }
+.bar { display: flex; height: 34px; border-radius: 999px; overflow: hidden; background: var(--line); }
+.bar div { display: flex; align-items: center; padding: 0 12px; color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; transition: width .4s ease; }
+.bar .one { background: var(--court); }
+.bar .two { background: var(--clay); justify-content: flex-end; }
+.verdict { margin: 12px 0 0; }
+
+.breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 14px; }
+.row-bar { display: grid; grid-template-columns: 92px 1fr 64px; gap: 10px; align-items: center; font-size: 14px; margin-bottom: 8px; }
+.row-bar .track { height: 12px; background: var(--line); border-radius: 999px; overflow: hidden; position: relative; }
+.row-bar .fill { height: 100%; background: var(--court); border-radius: 999px; }
+.row-bar .mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--clay); }
+.row-bar .val { text-align: right; font-variant-numeric: tabular-nums; }
+.legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 10px; vertical-align: -1px; }
+
+.filters { display: grid; grid-template-columns: 2fr 1fr 1fr 1.6fr; gap: 10px; margin: 14px 0 10px; }
+.filter-summary { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
+
+.table-wrap { overflow-x: auto; }
+table.matches { width: 100%; border-collapse: collapse; font-size: 14px; }
+.matches th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 8px 10px; border-bottom: 2px solid var(--line); white-space: nowrap; }
+.matches td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.matches tr:last-child td { border-bottom: 0; }
+.matches .when { white-space: nowrap; color: var(--muted); }
+.matches .event small, .matches .players small { display: block; color: var(--muted); }
+.matches .players .win { font-weight: 700; }
+.matches .pick { white-space: nowrap; }
+.lbl { display: none; color: var(--muted); }
+.pct { display: inline-block; min-width: 46px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.tag.ok { background: #e3f4ea; color: var(--right); }
+.tag.no { background: #f9e3e3; color: var(--wrong); }
+.surface-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+
+.pager { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 16px; }
+.pager button { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+.pager button:disabled { opacity: .4; cursor: default; }
+
+.how ul { padding-left: 20px; margin: 10px 0; }
+.how li { margin-bottom: 6px; }
+footer { padding: 10px 20px 40px; }
+
+@media (max-width: 720px) {
+  .card { padding: 18px; }
+  .filters { grid-template-columns: 1fr 1fr; }
+  .filters input { grid-column: 1 / -1; }
+  .filters select:last-child { grid-column: 1 / -1; }
+  .try-grid { grid-template-columns: 1fr; }
+  .vs { padding: 0; text-align: center; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stat b { font-size: 24px; }
+  /* Telefonda her maç küçük bir kart: üstte tarih ve turnuva, ortada iki oyuncu, altta tahmin ve sonuç. */
+  table.matches, .matches tbody, .matches tfoot, .matches tr, .matches td { display: block; }
+  .matches thead { display: none; }
+  .matches tbody tr { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "when when" "event event" "pa pb" "pick res";
+    gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .matches td { padding: 0; border: 0; }
+  .matches .when { grid-area: when; font-size: 13px; }
+  .matches .event { grid-area: event; }
+  .matches .pa { grid-area: pa; }
+  .matches .pb { grid-area: pb; text-align: right; }
+  .matches .lbl { display: inline; }
+  .matches .pick { grid-area: pick; align-self: center; white-space: normal; }
+  .matches .res { grid-area: res; text-align: right; }
+  .matches tfoot td { padding-top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .bar div { transition: none; } }

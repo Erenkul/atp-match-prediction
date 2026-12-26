@@ -20,6 +20,24 @@ sıralaması ve ATP puanı) tahmin etmek.
 Sonuç: Modellerin hepsi sıralama kuralının (~%64 doğruluk) çevresinde kalıyor. Maç öncesi
 bu bilgilerle ondan belirgin biçimde iyi tahmin zor.
 
+## Web sitesi
+
+**https://erenkul.github.io/atp-match-prediction/**
+
+Modelin test dönemindeki (Haziran 2021 – Kasım 2026, 13.819 maç) her tahmini gerçek sonuçla yan
+yana gösterir: tahmin edilen kazanan, modelin güveni, gerçek kazanan ve tutup tutmadığı. Oyuncu,
+turnuva, zemin ve yıla göre süzülebilir; "sürpriz" süzgeci modelin %70'ten fazla emin olup
+yanıldığı maçları listeler. Kasım 2026 Davis Cup maçları ayrı bir tabloda durur. "Kendi maçını
+dene" kutusu iki oyuncunun son sıralaması ve puanıyla tarayıcıda yeni bir tahmin yapar.
+
+Site `docs/` klasöründedir ve GitHub Pages ile yayınlanır. Verisini `build_site.py` üretir: not
+defterindeki seçili modeli (Logistic Regression, C=0,1, sıralama + ATP puanı) aynı zamana göre
+ayrımla eğitir ve `docs/data/` içine yazar. Veri değişirse yeniden çalıştırın:
+
+```bash
+python build_site.py
+```
+
 ## Klasörler
 
 | Yol | Ne |
@@ -27,6 +45,8 @@ bu bilgilerle ondan belirgin biçimde iyi tahmin zor.
 | `analysis.ipynb` | Bütün çalışma: veri inceleme, ön işleme, modeller, sonuçlar |
 | `data/raw/atp_tennis.csv` | 2000'den Kasım 2026'ya ATP maçları (~69 bin satır) |
 | `data/processed/davis_cup_test.csv` | Modeli yeni maçlarda denemek için Kasım 2026 Davis Cup maçları, form sütunlarıyla |
+| `build_site.py` | Web sitesinin tahmin verisini üretir (`docs/data/*.json`) |
+| `docs/` | Web sitesi: `index.html`, `app.js`, `style.css` ve veri |
 | `train.py` | Eğitimi betik olarak çalıştırmak için ayrılmış yer (şimdilik boş) |
 | `requirements.txt` | Sürümleri sabitlenmiş paketler |
 
